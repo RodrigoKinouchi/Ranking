@@ -1861,6 +1861,7 @@ def render_season_page(config: SeasonConfig) -> None:
             piloto: str | None = None,
             numeral: int | None = None,
         ) -> bool:
+            """Exclusões só para média/gráfico de posição (não para Q2/Q3/inversão)."""
             if etapa_num in config.endurance_etapas:
                 return True
             if piloto is not None and etapa_num in excecoes.get(piloto, []):
@@ -1869,7 +1870,25 @@ def render_season_page(config: SeasonConfig) -> None:
                 return True
             return False
 
+        def _total_etapas_qualifying_pct(dados_qualifying) -> int:
+            """Denominador do %: etapas com Q, excluindo só Endurance (ex.: 10 hoje, 11 c/ ET12)."""
+            total = 0
+            for etapa in dados_qualifying:
+                match = re.search(r"\d+", etapa)
+                etapa_num = int(match.group()) if match else None
+                if etapa_num is not None and etapa_num in config.endurance_etapas:
+                    continue
+                total += 1
+            return total
+
+        def _fmt_contagem_pct(n: int, total: int) -> str:
+            if total <= 0:
+                return str(int(n))
+            pct = 100.0 * int(n) / total
+            return f"{int(n)} ({pct:.0f}%)"
+
         def contar_avancos(dados_qualifying):
+            """Conta Q2/Q3/inversão em todas as etapas (exceto Endurance), sem Ignorar_Qualy."""
             contagem_avanco_q2 = {}
             contagem_avanco_q3 = {}
             contagem_zona_inversao = {}
@@ -1881,11 +1900,6 @@ def render_season_page(config: SeasonConfig) -> None:
                     continue
                 for index, row in df.iterrows():
                     piloto = row['Piloto']
-                    numeral = _numeral_ok(row['Numeral']) if 'Numeral' in row.index else None
-                    if etapa_num is not None and _etapa_fora_amostra_qualifying(
-                        etapa_num, piloto, numeral
-                    ):
-                        continue
                     posicao = int(row['Posição'])
 
                     if posicao <= 20:  # Avançou para Q2
@@ -1937,11 +1951,19 @@ def render_season_page(config: SeasonConfig) -> None:
         # Carregue seus dados de qualifying
         dados_qualifying = carregar_dados_qualifying()
 
+        total_etapas_pct = _total_etapas_qualifying_pct(dados_qualifying)
         if ignorar_por_etapa:
             n_ign = sum(len(v) for v in ignorar_por_etapa.values())
             st.caption(
-                f"Amostragem: {n_ign} resultado(s) excluído(s) via Ignorar_Qualy "
-                f"(quebra/furo etc.) nas etapas {sorted(ignorar_por_etapa)}."
+                f"Média de largada: {n_ign} resultado(s) excluído(s) via Ignorar_Qualy "
+                f"(quebra/furo etc.) nas etapas {sorted(ignorar_por_etapa)}. "
+                f"% de Q2/Q3/inversão usa {total_etapas_pct} etapa(s) "
+                f"(Endurance fora; sobe para 11 com a etapa 12)."
+            )
+        else:
+            st.caption(
+                f"% de Q2/Q3/inversão sobre {total_etapas_pct} etapa(s) "
+                f"(Endurance fora; sobe para 11 com a etapa 12)."
             )
 
         # Contar avanços
@@ -2004,14 +2026,24 @@ def render_season_page(config: SeasonConfig) -> None:
         col1, col2, col3, col4, col5 = st.columns(5)
 
         with col1:
-            st.metric("Avanços para Q2", contagem_q2.get(piloto_selecionado, 0))
+            st.metric(
+                "Avanços para Q2",
+                _fmt_contagem_pct(contagem_q2.get(piloto_selecionado, 0), total_etapas_pct),
+            )
 
         with col2:
-            st.metric("Avanços para Q3", contagem_q3.get(piloto_selecionado, 0))
+            st.metric(
+                "Avanços para Q3",
+                _fmt_contagem_pct(contagem_q3.get(piloto_selecionado, 0), total_etapas_pct),
+            )
 
         with col3:
-            st.metric("Entradas na Zona de Inversão",
-                      contagem_zona_inversao.get(piloto_selecionado, 0))
+            st.metric(
+                "Entradas na Zona de Inversão",
+                _fmt_contagem_pct(
+                    contagem_zona_inversao.get(piloto_selecionado, 0), total_etapas_pct
+                ),
+            )
 
         with col4:
             st.metric("Posição Média de Largada", round(posicao_media, 2)
@@ -2061,9 +2093,15 @@ def render_season_page(config: SeasonConfig) -> None:
             _media = _stats_piloto(piloto)[1]
             estatisticas_pilotos.append({
                 "Piloto": piloto,
-                "Avanços para Q2": contagem_q2.get(piloto, 0),
-                "Avanços para Q3": contagem_q3.get(piloto, 0),
-                "Entradas na Zona de Inversão": contagem_zona_inversao.get(piloto, 0),
+                "Avanços para Q2": _fmt_contagem_pct(
+                    contagem_q2.get(piloto, 0), total_etapas_pct
+                ),
+                "Avanços para Q3": _fmt_contagem_pct(
+                    contagem_q3.get(piloto, 0), total_etapas_pct
+                ),
+                "Entradas na Zona de Inversão": _fmt_contagem_pct(
+                    contagem_zona_inversao.get(piloto, 0), total_etapas_pct
+                ),
                 "Posição Média de Largada": round(_media, 2) if _media is not None else "N/A",
             })
 
@@ -2078,10 +2116,14 @@ def render_season_page(config: SeasonConfig) -> None:
 
         # Formatar a coluna "Posição Média de Largada" para exibição
         styled_df_estatisticas = styled_df_estatisticas.format({
-            "Posição Média de Largada": "{:.1f}"  # Formatar para duas casas decimais
+            "Posição Média de Largada": "{:.1f}"
         })
-        
+
         st.markdown("<h2 style='text-align: center;'>Estatísticas dos Pilotos</h2>", unsafe_allow_html=True)
+        st.caption(
+            f"Percentuais sobre {total_etapas_pct} etapas de qualifying "
+            "(Brasília/Endurance excluída)."
+        )
         _exibir_dataframe(styled_df_estatisticas, hide_index=True)
 
     with tabs[9]:
