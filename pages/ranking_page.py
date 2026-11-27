@@ -2124,14 +2124,17 @@ def render_season_page(config: SeasonConfig) -> None:
             "(Brasília/Endurance excluída)."
         )
         # st.dataframe ignora text-align do Styler; alignment do column_config funciona.
-        _cols_centro = {
-            col: st.column_config.TextColumn(col, alignment="center")
+        _cols_cfg = {
+            col: st.column_config.TextColumn(
+                col,
+                alignment="left" if col == "Piloto" else "center",
+            )
             for col in df_estatisticas.columns
         }
         _exibir_dataframe(
             styled_df_estatisticas,
             hide_index=True,
-            column_config=_cols_centro,
+            column_config=_cols_cfg,
         )
 
     with tabs[9]:
