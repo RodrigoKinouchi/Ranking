@@ -2116,26 +2116,6 @@ def render_season_page(config: SeasonConfig) -> None:
             df_estatisticas.style
             .apply(colorir_piloto, axis=1)
             .format({"Posição Média de Largada": "{:.1f}"})
-            .set_properties(**{
-                "text-align": "center",
-                "vertical-align": "middle",
-            })
-            .set_table_styles([
-                {
-                    "selector": "th",
-                    "props": [
-                        ("text-align", "center"),
-                        ("vertical-align", "middle"),
-                    ],
-                },
-                {
-                    "selector": "td",
-                    "props": [
-                        ("text-align", "center"),
-                        ("vertical-align", "middle"),
-                    ],
-                },
-            ])
         )
 
         st.markdown("<h2 style='text-align: center;'>Estatísticas dos Pilotos</h2>", unsafe_allow_html=True)
@@ -2143,7 +2123,16 @@ def render_season_page(config: SeasonConfig) -> None:
             f"Percentuais sobre {total_etapas_pct} etapas de qualifying "
             "(Brasília/Endurance excluída)."
         )
-        _exibir_dataframe(styled_df_estatisticas, hide_index=True)
+        # st.dataframe ignora text-align do Styler; alignment do column_config funciona.
+        _cols_centro = {
+            col: st.column_config.TextColumn(col, alignment="center")
+            for col in df_estatisticas.columns
+        }
+        _exibir_dataframe(
+            styled_df_estatisticas,
+            hide_index=True,
+            column_config=_cols_centro,
+        )
 
     with tabs[9]:
         st.markdown("<h2 style='text-align: center;'>Comparação qualifying</h2>",
