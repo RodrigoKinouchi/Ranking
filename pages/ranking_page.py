@@ -2112,12 +2112,31 @@ def render_season_page(config: SeasonConfig) -> None:
         df_estatisticas = df_estatisticas.sort_values("_ordem").drop(columns="_ordem")
 
         # Aplicar a coloração ao DataFrame
-        styled_df_estatisticas = df_estatisticas.style.apply(colorir_piloto, axis=1)
-
-        # Formatar a coluna "Posição Média de Largada" para exibição
-        styled_df_estatisticas = styled_df_estatisticas.format({
-            "Posição Média de Largada": "{:.1f}"
-        })
+        styled_df_estatisticas = (
+            df_estatisticas.style
+            .apply(colorir_piloto, axis=1)
+            .format({"Posição Média de Largada": "{:.1f}"})
+            .set_properties(**{
+                "text-align": "center",
+                "vertical-align": "middle",
+            })
+            .set_table_styles([
+                {
+                    "selector": "th",
+                    "props": [
+                        ("text-align", "center"),
+                        ("vertical-align", "middle"),
+                    ],
+                },
+                {
+                    "selector": "td",
+                    "props": [
+                        ("text-align", "center"),
+                        ("vertical-align", "middle"),
+                    ],
+                },
+            ])
+        )
 
         st.markdown("<h2 style='text-align: center;'>Estatísticas dos Pilotos</h2>", unsafe_allow_html=True)
         st.caption(
