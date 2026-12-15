@@ -9,7 +9,7 @@ from pathlib import Path
 import pdfplumber
 
 # Etapas usadas no indicador (Endurance = 9 fora).
-ETAPAS_GAIN_LOSS_2026 = [1, 2, 3, 4, 5, 6, 7, 8, 10]
+ETAPAS_GAIN_LOSS_2026 = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
 
 PISTA_POR_ETAPA_2026 = {
     1: "Curvelo",
@@ -21,6 +21,8 @@ PISTA_POR_ETAPA_2026 = {
     7: "Santa Cruz do Sul",
     8: "Curvelo",
     10: "Cascavel",
+    11: "Velopark",
+    12: "Interlagos",
 }
 
 # Numerais fora da amostragem (convidados / one-off).
@@ -48,6 +50,10 @@ ALIASES_NUMERAL_PILOTO = {
 
 _TEMPO_RE = re.compile(r"^\d{1,2}:\d{2}")
 _NUM_RE = re.compile(r"^\d{1,3}$")
+# Layout novo do resultado (ET12): "1 19 FELIPE MASSA TIME LUBRAX TMG A 19 32:08.669"
+_RESULTADO_LINHA_RE = re.compile(
+    r"^(\d+)\s+(\d+)\s+(.+?)\s+[AQS]\s+(\d+)\s+\d{1,2}:\d{2}\.\d"
+)
 
 
 def _title_nome_piloto(nome: str) -> str:
@@ -284,6 +290,9 @@ def extrair_resultado_pdf_completo(
                     order.append((int(num_s), _title_nome_piloto(driver), laps_val))
 
     if not order:
+        order = _resultado_from_texto(path)
+
+    if not order:
         return {}, {}
 
     laps_known = [lp for _, _, lp in order if lp is not None]
@@ -308,6 +317,21 @@ def extrair_resultado_pdf_completo(
             nomes[n] = nome
         pos += 1
     return out, nomes
+
+
+def _resultado_from_texto(path: Path) -> list[tuple[int, str, int | None]]:
+    """Fallback quando o PDF não vira tabela (cabeçalho Pos / No. / Name)."""
+    order: list[tuple[int, str, int | None]] = []
+    with pdfplumber.open(path) as pdf:
+        for page in pdf.pages:
+            for line in (page.extract_text() or "").splitlines():
+                m = _RESULTADO_LINHA_RE.match(line.strip())
+                if not m:
+                    continue
+                _pos_s, num_s, _nome, laps_s = m.groups()
+                # Nome fica com o grid: a linha mistura piloto e equipe.
+                order.append((int(num_s), "", int(laps_s)))
+    return order
 
 
 def _chegada_de_fontes(

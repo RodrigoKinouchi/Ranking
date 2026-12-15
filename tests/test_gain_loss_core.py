@@ -21,6 +21,8 @@ PASTA = Path("gainlossfirstlap")
 
 def test_etapas_excluem_endurance():
     assert 9 not in ETAPAS_GAIN_LOSS_2026
+    assert 11 in ETAPAS_GAIN_LOSS_2026
+    assert 12 in ETAPAS_GAIN_LOSS_2026
 
 
 def test_grid_pole_bate_com_lap1_na_maioria():
@@ -44,9 +46,24 @@ def test_grid_pole_bate_com_lap1_na_maioria():
             )
             if pole == leader:
                 ok += 1
-    # ET6 Principal: pole #38, líder V1 #121 (real) — permite 1 divergência
-    assert total >= 16
-    assert ok >= total - 1
+    # Divergências reais (pole não lidera a volta 1):
+    # ET6 Principal #38 x #121; ET11 Principal #83 x #7.
+    assert total >= 20
+    assert ok >= total - 2
+
+
+def test_etapa12_tem_chegada_oficial():
+    """Resultado ET12 não vem em tabela; a chegada sai do texto do PDF."""
+    if not PASTA.is_dir():
+        return
+    df = dataframe_registros(carregar_gain_loss_2026(PASTA, {}))
+    sprint = df[(df["Etapa"] == 12) & (df["Tipo"] == "Sprint") & (df["Numeral"] == 19)]
+    principal = df[(df["Etapa"] == 12) & (df["Tipo"] == "Principal") & (df["Numeral"] == 85)]
+    assert not sprint.empty and int(sprint.iloc[0]["Chegada"]) == 1
+    assert not principal.empty and int(principal.iloc[0]["Chegada"]) == 1
+    assert (df["Etapa"] == 11).any()
+    assert set(df.loc[df["Etapa"] == 11, "Pista"]) == {"Velopark"}
+    assert set(df.loc[df["Etapa"] == 12, "Pista"]) == {"Interlagos"}
 
 
 def test_carregar_gera_gl_volta1():
