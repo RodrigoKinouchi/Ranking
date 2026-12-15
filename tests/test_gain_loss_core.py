@@ -179,6 +179,24 @@ def test_massa_incidentes_fora_da_media_com_asterisco():
     )
 
 
+def test_bartz_velopark_principal_fora_da_media():
+    """Corrida 2 do Velopark (#24) fica na tabela com * e fora da média de 1ª volta."""
+    if not PASTA.is_dir():
+        return
+    assert (24, 11, "Principal") in IGNORAR_GL_VOLTA1
+
+    df = dataframe_registros(
+        carregar_gain_loss_2026(PASTA, mapa_numeral_piloto={24: "Felipe Bartz"})
+    )
+    _assert_piloto_v1_ignoradas(
+        df,
+        24,
+        "Felipe Bartz",
+        {(11, "Principal")},
+        [(11, "G/L V1 Principal")],
+    )
+
+
 def test_salas_incidentes_fora_da_media_com_asterisco():
     """Principal ET5 e ET7 do #85 ficam na tabela com * e fora da média."""
     if not PASTA.is_dir():
