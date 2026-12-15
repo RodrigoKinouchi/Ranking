@@ -190,9 +190,24 @@ def normalizar_pdf_stockcar_2026(df_raw: pd.DataFrame) -> pd.DataFrame:
         break
 
     core_idxs = list(range(5, j + 1))
+    grupos = core_idxs
+    # Uma coluna a mais que blocos de 3 (pole + sprint + principal) é o Descarte.
+    # Com a etapa final no PDF, ele fica antes do último bloco; antes disso, na ponta.
+    ja_tem_descarte = any(label == "Descarte" for _, label in trailers)
+    if core_idxs and not ja_tem_descarte and len(core_idxs) % 3 == 1:
+        ultimo_bloco_e_pole = (
+            len(core_idxs) >= 4 and _coluna_parece_pole(df.iloc[:, core_idxs[-3]])
+        )
+        if ultimo_bloco_e_pole:
+            final[core_idxs[-4]] = "Descarte"
+            grupos = core_idxs[:-4] + core_idxs[-3:]
+        else:
+            final[core_idxs[-1]] = "Descarte"
+            grupos = core_idxs[:-1]
+
     pole_i = 1
     race_i = 1
-    for offset, idx_col in enumerate(core_idxs):
+    for offset, idx_col in enumerate(grupos):
         if offset % 3 == 0:
             final[idx_col] = f"pole_{pole_i}"
             pole_i += 1
@@ -209,6 +224,22 @@ def normalizar_pdf_stockcar_2026(df_raw: pd.DataFrame) -> pd.DataFrame:
 
     df.columns = final
     return df
+
+
+def _coluna_parece_pole(serie: pd.Series) -> bool:
+    """Coluna de pole do PDF: a maioria das células é «.» (bônus 2 só no pole position)."""
+    vals: list[str] = []
+    for valor in serie:
+        if pd.isna(valor):
+            continue
+        texto = str(valor).strip()
+        if not texto or texto.lower() == "nan":
+            continue
+        vals.append(texto)
+    if not vals:
+        return False
+    dots = sum(1 for texto in vals if texto == ".")
+    return dots / len(vals) >= 0.5
 
 
 def _coluna_tem_resultado(serie: pd.Series) -> bool:

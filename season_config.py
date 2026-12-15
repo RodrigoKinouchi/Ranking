@@ -128,7 +128,7 @@ def get_season_config(year: int) -> SeasonConfig:
             tabela_pdf="tabela2026.pdf",
             qualifying_dir="qualifying2026/",
             modo_colunas_2026=True,
-            default_ultima_corrida=8,
+            default_ultima_corrida=24,
             ultima_corrida_label=(
                 "Última corrida disputada (1ª, 2ª, … — não é o nº da coluna do PDF)"
             ),

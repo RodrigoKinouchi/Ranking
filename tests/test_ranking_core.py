@@ -28,6 +28,32 @@ def test_normalizar_pdf_colunas_corridas():
     assert "1" in out.columns
 
 
+def test_normalizar_pdf_descarte_antes_da_etapa_final():
+    """Descarte entre o penúltimo fim de semana e a etapa final (ex.: pós-etapa 12)."""
+    raw = pd.DataFrame(
+        [[1, 2, "A", "B", "Q", ".", 10, 20, 13, ".", 32, 10, 100]]
+    )
+    raw.columns = ["titulo"] + [float("nan")] * 12
+    out = normalizar_pdf_stockcar_2026(raw)
+    assert list(out.columns) == [
+        "Posição", "Numeral", "Piloto", "Equipe", "Modelo",
+        "pole_1", "1", "2", "Descarte", "pole_2", "3", "4", "Soma",
+    ]
+    assert out.iloc[0]["3"] == 32
+    assert out.iloc[0]["4"] == 10
+    assert out.iloc[0]["Descarte"] == 13
+
+
+def test_normalizar_pdf_descarte_no_fim_sem_etapa_final():
+    """Antes da etapa final, o Descarte é a última coluna antes da Soma."""
+    raw = pd.DataFrame([[1, 2, "A", "B", "Q", ".", 42, 51, 13, 964]])
+    raw.columns = ["titulo"] + [float("nan")] * 9
+    out = normalizar_pdf_stockcar_2026(raw)
+    assert list(out.columns)[-5:] == ["pole_1", "1", "2", "Descarte", "Soma"]
+    assert out.iloc[0]["Descarte"] == 13
+    assert out.iloc[0]["2"] == 51
+
+
 def test_normalizar_pdf_soma_com_cabecalho_nan():
     raw = pd.DataFrame([[1, 2, "A", "B", "Q", ".", 80, 55, 135]])
     raw.columns = ["titulo"] + [float("nan")] * 8

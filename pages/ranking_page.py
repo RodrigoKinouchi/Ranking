@@ -1958,12 +1958,12 @@ def render_season_page(config: SeasonConfig) -> None:
                 f"Média de largada: {n_ign} resultado(s) excluído(s) via Ignorar_Qualy "
                 f"(quebra/furo etc.) nas etapas {sorted(ignorar_por_etapa)}. "
                 f"% de Q2/Q3/inversão usa {total_etapas_pct} etapa(s) "
-                f"(Endurance fora; sobe para 11 com a etapa 12)."
+                "(Endurance fora)."
             )
         else:
             st.caption(
                 f"% de Q2/Q3/inversão sobre {total_etapas_pct} etapa(s) "
-                f"(Endurance fora; sobe para 11 com a etapa 12)."
+                "(Endurance fora)."
             )
 
         # Contar avanços
